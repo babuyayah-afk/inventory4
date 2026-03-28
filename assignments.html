@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignments - ABC Technologies ICT Inventory</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Additional inline styles for missing components */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+        .toast {
+            background: white;
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 280px;
+            animation: slideIn 0.3s ease;
+            border-left: 4px solid;
+        }
+        .toast.success { border-left-color: #10b981; }
+        .toast.error { border-left-color: #ef4444; }
+        .toast.info { border-left-color: #3b82f6; }
+        .toast.warning { border-left-color: #f59e0b; }
+        .toast i { font-size: 20px; }
+        .toast.success i { color: #10b981; }
+        .toast.error i { color: #ef4444; }
+        .toast.info i { color: #3b82f6; }
+        .toast.warning i { color: #f59e0b; }
+        .toast .toast-message { flex: 1; font-size: 14px; }
+        .toast .close-toast { background: none; border: none; cursor: pointer; color: #6b7280; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2563eb;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .asset-preview { background: #f9fafb; padding: 12px; border-radius: 8px; font-size: 13px; margin-top: 8px; }
+        .timeline { max-height: 400px; overflow-y: auto; }
+        .timeline-item { padding: 12px; border-left: 2px solid #e5e7eb; margin-left: 20px; position: relative; }
+        .timeline-item:before { content: ''; position: absolute; left: -8px; top: 16px; width: 12px; height: 12px; border-radius: 50%; background: #3b82f6; }
+        .timeline-date { font-size: 12px; color: #6b7280; }
+        .timeline-title { font-weight: 600; margin-top: 4px; }
+        .timeline-desc { font-size: 13px; color: #4b5563; margin-top: 4px; }
+        .date-range { display: flex; gap: 10px; }
+        .date-range input { flex: 1; }
+        .form-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+        .form-check input { width: auto; margin: 0; }
+        .badge { position: absolute; top: -5px; right: -5px; background: #ef4444; color: white; border-radius: 50%; padding: 2px 6px; font-size: 10px; }
+        .notification-btn { position: relative; }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <img src="https://via.placeholder.com/40x40/2563eb/ffffff?text=ABC" alt="ABC Technologies" class="sidebar-logo">
+                <h3>ICT Inventory</h3>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="inventory.html" class="nav-item">
+                    <i class="fas fa-boxes"></i>
+                    <span>Inventory</span>
+                </a>
+                <a href="employees.html" class="nav-item">
+                    <i class="fas fa-users"></i>
+                    <span>Employees</span>
+                </a>
+                <a href="assignments.html" class="nav-item active">
+                    <i class="fas fa-laptop"></i>
+                    <span>Assignments</span>
+                </a>
+                <a href="reports.html" class="nav-item">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </a>
+                <a href="maintenance.html" class="nav-item">
+                    <i class="fas fa-tools"></i>
+                    <span>Maintenance</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <img src="https://via.placeholder.com/40x40" alt="User" class="user-avatar">
+                    <div>
+                        <p class="user-name" id="userName">John Doe</p>
+                        <p class="user-role">ICT Administrator</p>
+                    </div>
+                </div>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div class="menu-toggle" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </div>
+                
+                <div class="search-bar">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search assignments..." id="assignmentSearch">
+                </div>
+                
+                <div class="top-bar-actions">
+                    <button class="notification-btn" onclick="showNotifications()">
+                        <i class="fas fa-bell"></i>
+                        <span class="badge">3</span>
+                    </button>
+                    <button class="theme-toggle" onclick="toggleTheme()">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Assignments Content -->
+            <div class="content-area">
+                <!-- Assignment Stats -->
+                <div class="dashboard-stats">
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>Total Assignments</h3>
+                            <span class="stat-number" id="totalAssignments">0</span>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="fas fa-exchange-alt"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>Active</h3>
+                            <span class="stat-number" id="activeAssignments">0</span>
+                        </div>
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #059669);">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>Pending Return</h3>
+                            <span class="stat-number" id="pendingReturns">0</span>
+                        </div>
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>Overdue</h3>
+                            <span class="stat-number" id="overdueAssignments">0</span>
+                        </div>
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #ef4444, #dc2626);">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Assignment Form -->
+                <div class="quick-assignment-section">
+                    <h3>Quick Assignment</h3>
+                    <form id="quickAssignmentForm" class="quick-assignment-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Select Asset</label>
+                                <select id="quickAssetSelect" required>
+                                    <option value="">Choose available asset...</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Select Employee</label>
+                                <select id="quickEmployeeSelect" required>
+                                    <option value="">Choose employee...</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Expected Return</label>
+                                <input type="date" id="quickReturnDate">
+                            </div>
+                            
+                            <button type="submit" class="assign-btn">Assign Now</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Tabs for different views -->
+                <div class="category-tabs">
+                    <button class="tab-btn active" onclick="showAssignmentTab('all')">All Assignments</button>
+                    <button class="tab-btn" onclick="showAssignmentTab('active')">Active</button>
+                    <button class="tab-btn" onclick="showAssignmentTab('pending')">Pending Return</button>
+                    <button class="tab-btn" onclick="showAssignmentTab('overdue')">Overdue</button>
+                    <button class="tab-btn" onclick="showAssignmentTab('history')">History</button>
+                </div>
+                
+                <!-- Assignments Table -->
+                <div class="inventory-section">
+                    <div class="section-header">
+                        <h2>Asset Assignments</h2>
+                        <div class="header-actions">
+                            <button class="filter-btn" onclick="showAssignmentFilterModal()">
+                                <i class="fas fa-filter"></i> Filter
+                            </button>
+                            <button class="export-btn" onclick="exportAssignments()">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                            <button class="add-btn" onclick="showNewAssignmentModal()">
+                                <i class="fas fa-plus"></i> New Assignment
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="inventory-table">
+                            <thead>
+                                <tr>
+                                    <th>Assignment ID</th>
+                                    <th>Asset</th>
+                                    <th>Employee</th>
+                                    <th>Department</th>
+                                    <th>Assigned Date</th>
+                                    <th>Expected Return</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="assignmentsTableBody">
+                                <!-- Data will be loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div class="pagination" id="assignmentPagination"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals (same as original, kept for completeness) -->
+    <div class="modal" id="assignmentModal"><div class="modal-content"><div class="modal-header"><h2>New Asset Assignment</h2><button class="close-modal" onclick="closeModal('assignmentModal')">&times;</button></div><div class="modal-body"><form id="assignmentForm"><div class="form-group"><label>Select Asset <span class="required">*</span></label><select id="assetSelect" required><option value="">Choose asset...</option></select></div><div class="form-group"><label>Asset Details</label><div class="asset-preview" id="assetPreview"></div></div><div class="form-group"><label>Select Employee <span class="required">*</span></label><select id="employeeSelect" required><option value="">Choose employee...</option></select></div><div class="form-row"><div class="form-group"><label>Assignment Date <span class="required">*</span></label><input type="date" id="assignmentDate" required></div><div class="form-group"><label>Expected Return Date</label><input type="date" id="expectedReturnDate"></div></div><div class="form-group"><label>Assignment Notes</label><textarea id="assignmentNotes" rows="3"></textarea></div><div class="form-group"><label>Condition at Assignment</label><select id="conditionAtAssignment"><option value="excellent">Excellent</option><option value="good">Good</option><option value="fair">Fair</option><option value="needs-repair">Needs Repair</option></select></div><div class="form-check"><input type="checkbox" id="sendNotification"><label for="sendNotification">Send email notification to employee</label></div></form></div><div class="modal-footer"><button class="cancel-btn" onclick="closeModal('assignmentModal')">Cancel</button><button class="save-btn" onclick="createAssignment()">Create Assignment</button></div></div></div>
+    <div class="modal" id="returnModal"><div class="modal-content"><div class="modal-header"><h2>Process Return</h2><button class="close-modal" onclick="closeModal('returnModal')">&times;</button></div><div class="modal-body"><form id="returnForm"><input type="hidden" id="returnAssignmentId"><div class="form-group"><label>Return Date <span class="required">*</span></label><input type="date" id="returnDate" required></div><div class="form-group"><label>Condition upon Return</label><select id="returnCondition"><option value="excellent">Excellent</option><option value="good">Good</option><option value="fair">Fair</option><option value="damaged">Damaged</option><option value="needs-repair">Needs Repair</option></select></div><div class="form-group"><label>Return Notes</label><textarea id="returnNotes" rows="3"></textarea></div></form></div><div class="modal-footer"><button class="cancel-btn" onclick="closeModal('returnModal')">Cancel</button><button class="save-btn" onclick="processReturn()">Process Return</button></div></div></div>
+    <div class="modal" id="extendModal"><div class="modal-content"><div class="modal-header"><h2>Extend Assignment</h2><button class="close-modal" onclick="closeModal('extendModal')">&times;</button></div><div class="modal-body"><form id="extendForm"><input type="hidden" id="extendAssignmentId"><div class="form-group"><label>Current Return Date</label><input type="text" id="currentReturnDate" readonly></div><div class="form-group"><label>New Return Date <span class="required">*</span></label><input type="date" id="newReturnDate" required></div><div class="form-group"><label>Reason for Extension</label><textarea id="extendReason" rows="3"></textarea></div></form></div><div class="modal-footer"><button class="cancel-btn" onclick="closeModal('extendModal')">Cancel</button><button class="save-btn" onclick="extendAssignment()">Extend</button></div></div></div>
+    <div class="modal" id="historyModal"><div class="modal-content" style="max-width: 800px;"><div class="modal-header"><h2>Assignment History</h2><button class="close-modal" onclick="closeModal('historyModal')">&times;</button></div><div class="modal-body"><div class="asset-info"><h3 id="historyAssetInfo"></h3></div><div class="timeline" id="timelineContainer"></div></div><div class="modal-footer"><button class="cancel-btn" onclick="closeModal('historyModal')">Close</button></div></div></div>
+    <div class="modal" id="assignmentFilterModal"><div class="modal-content"><div class="modal-header"><h2>Filter Assignments</h2><button class="close-modal" onclick="closeModal('assignmentFilterModal')">&times;</button></div><div class="modal-body"><div class="form-group"><label>Status</label><select id="filterAssignmentStatus"><option value="">All Status</option><option value="active">Active</option><option value="pending">Pending Return</option><option value="overdue">Overdue</option><option value="returned">Returned</option></select></div><div class="form-group"><label>Department</label><select id="filterAssignmentDept"><option value="">All Departments</option><option value="IT">IT</option><option value="HR">HR</option><option value="Finance">Finance</option><option value="Marketing">Marketing</option></select></div><div class="form-group"><label>Date Range</label><div class="date-range"><input type="date" id="filterAssignFrom" placeholder="From"><input type="date" id="filterAssignTo" placeholder="To"></div></div><div class="form-group"><label>Assignment Type</label><select id="filterAssignmentType"><option value="">All</option><option value="permanent">Permanent</option><option value="temporary">Temporary</option><option value="loan">Loan</option></select></div></div><div class="modal-footer"><button class="cancel-btn" onclick="clearAssignmentFilters()">Clear Filters</button><button class="cancel-btn" onclick="closeModal('assignmentFilterModal')">Cancel</button><button class="save-btn" onclick="applyAssignmentFilters()">Apply Filters</button></div></div></div>
+
+    <div class="toast-container" id="toastContainer"></div>
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;"><div class="spinner"></div></div>
+
+    <script>
+        // Complete assignments management system
+        let assignments = [];
+        let assets = [];
+        let employees = [];
+        let currentTab = 'all';
+        let currentFilters = { status: '', department: '', fromDate: '', toDate: '', type: '' };
+        let searchTerm = '';
+
+        // Helper functions
+        function showLoading() { document.getElementById('loadingOverlay').style.display = 'flex'; }
+        function hideLoading() { document.getElementById('loadingOverlay').style.display = 'none'; }
+        
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icon = type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle';
+            toast.innerHTML = `<i class="fas ${icon}"></i><span class="toast-message">${message}</span><button class="close-toast" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        function closeModal(modalId) { document.getElementById(modalId).style.display = 'none'; }
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
+        function toggleTheme() { document.body.classList.toggle('dark-theme'); showToast('Theme toggled', 'info'); }
+        function showNotifications() { showToast('You have 3 new notifications', 'info'); }
+        function logout() { showToast('Logged out successfully', 'success'); setTimeout(() => window.location.href = 'login.html', 1000); }
+
+        // Initialize mock data
+        function initMockData() {
+            assets = [
+                { id: 1, name: 'Dell Latitude 5420', serial: 'SN001', type: 'Laptop', status: 'available', category: 'IT' },
+                { id: 2, name: 'HP EliteBook 840', serial: 'SN002', type: 'Laptop', status: 'available', category: 'IT' },
+                { id: 3, name: 'MacBook Pro M2', serial: 'SN003', type: 'Laptop', status: 'assigned', category: 'IT' },
+                { id: 4, name: 'Logitech MX Master', serial: 'SN004', type: 'Mouse', status: 'available', category: 'Accessories' }
+            ];
+            employees = [
+                { id: 101, name: 'Alice Johnson', department: 'IT', email: 'alice@abctech.com' },
+                { id: 102, name: 'Bob Smith', department: 'HR', email: 'bob@abctech.com' },
+                { id: 103, name: 'Carol Davis', department: 'Finance', email: 'carol@abctech.com' },
+                { id: 104, name: 'David Brown', department: 'Marketing', email: 'david@abctech.com' }
+            ];
+            assignments = [
+                { id: 'A001', assetId: 3, assetName: 'MacBook Pro M2', employeeId: 101, employeeName: 'Alice Johnson', department: 'IT', assignedDate: '2024-02-01', expectedReturn: '2024-05-01', status: 'active', conditionAssigned: 'excellent', notes: '' },
+                { id: 'A002', assetId: 1, assetName: 'Dell Latitude 5420', employeeId: 102, employeeName: 'Bob Smith', department: 'HR', assignedDate: '2024-01-15', expectedReturn: '2024-04-15', status: 'overdue', conditionAssigned: 'good', notes: '' },
+                { id: 'A003', assetId: 2, assetName: 'HP EliteBook 840', employeeId: 103, employeeName: 'Carol Davis', department: 'Finance', assignedDate: '2024-03-01', expectedReturn: '2024-06-01', status: 'active', conditionAssigned: 'excellent', notes: '' }
+            ];
+        }
+
+        function updateStats() {
+            const total = assignments.length;
+            const active = assignments.filter(a => a.status === 'active').length;
+            const pending = assignments.filter(a => a.status === 'pending').length;
+            const overdue = assignments.filter(a => a.status === 'overdue').length;
+            document.getElementById('totalAssignments').innerText = total;
+            document.getElementById('activeAssignments').innerText = active;
+            document.getElementById('pendingReturns').innerText = pending;
+            document.getElementById('overdueAssignments').innerText = overdue;
+        }
+
+        function populateSelects() {
+            const availableAssets = assets.filter(a => a.status === 'available');
+            const assetSelect = document.getElementById('assetSelect');
+            const quickAsset = document.getElementById('quickAssetSelect');
+            [assetSelect, quickAsset].forEach(select => {
+                if(select) {
+                    select.innerHTML = '<option value="">Choose available asset...</option>';
+                    availableAssets.forEach(asset => {
+                        select.innerHTML += `<option value="${asset.id}" data-serial="${asset.serial}">${asset.name} (${asset.serial})</option>`;
+                    });
+                }
+            });
+            
+            const empSelects = ['employeeSelect', 'quickEmployeeSelect'];
+            empSelects.forEach(id => {
+                const select = document.getElementById(id);
+                if(select) {
+                    select.innerHTML = '<option value="">Choose employee...</option>';
+                    employees.forEach(emp => {
+                        select.innerHTML += `<option value="${emp.id}" data-dept="${emp.department}">${emp.name} - ${emp.department}</option>`;
+                    });
+                }
+            });
+        }
+
+        function renderAssignments() {
+            let filtered = assignments.filter(ass => {
+                if (currentTab !== 'all' && currentTab !== 'history') {
+                    if (ass.status !== currentTab) return false;
+                }
+                if (currentFilters.status && ass.status !== currentFilters.status) return false;
+                if (currentFilters.department && ass.department !== currentFilters.department) return false;
+                if (currentFilters.fromDate && ass.assignedDate < currentFilters.fromDate) return false;
+                if (currentFilters.toDate && ass.assignedDate > currentFilters.toDate) return false;
+                if (searchTerm) {
+                    const term = searchTerm.toLowerCase();
+                    return ass.assetName.toLowerCase().includes(term) || ass.employeeName.toLowerCase().includes(term) || ass.id.toLowerCase().includes(term);
+                }
+                return true;
+            });
+            
+            const tbody = document.getElementById('assignmentsTableBody');
+            tbody.innerHTML = '';
+            filtered.forEach(ass => {
+                const statusClass = ass.status === 'active' ? 'badge-success' : (ass.status === 'overdue' ? 'badge-danger' : 'badge-warning');
+                const statusText = ass.status === 'active' ? 'Active' : (ass.status === 'overdue' ? 'Overdue' : (ass.status === 'pending' ? 'Pending' : 'Returned'));
+                const row = `<tr>
+                    <td>${ass.id}</td>
+                    <td>${ass.assetName}</td>
+                    <td>${ass.employeeName}</td>
+                    <td>${ass.department}</td>
+                    <td>${ass.assignedDate}</td>
+                    <td>${ass.expectedReturn || 'N/A'}</td>
+                    <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                    <td class="action-buttons">
+                        ${ass.status !== 'returned' ? `<button class="btn-icon" onclick="showReturnModal('${ass.id}')" title="Return"><i class="fas fa-undo-alt"></i></button>
+                        <button class="btn-icon" onclick="showExtendModal('${ass.id}')" title="Extend"><i class="fas fa-calendar-plus"></i></button>` : ''}
+                        <button class="btn-icon" onclick="showHistory('${ass.assetId}')" title="History"><i class="fas fa-history"></i></button>
+                    </td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+            if(filtered.length === 0) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No assignments found</td></tr>';
+            updateStats();
+        }
+
+        function showNewAssignmentModal() {
+            populateSelects();
+            document.getElementById('assignmentDate').valueAsDate = new Date();
+            document.getElementById('assignmentModal').style.display = 'flex';
+            document.getElementById('assetSelect').onchange = function() {
+                const asset = assets.find(a => a.id == this.value);
+                document.getElementById('assetPreview').innerHTML = asset ? `<strong>${asset.name}</strong><br>Serial: ${asset.serial}<br>Type: ${asset.type}` : '';
+            };
+        }
+
+        function createAssignment() {
+            const assetId = parseInt(document.getElementById('assetSelect').value);
+            const employeeId = parseInt(document.getElementById('employeeSelect').value);
+            if(!assetId || !employeeId) { showToast('Please select asset and employee', 'error'); return; }
+            const asset = assets.find(a => a.id === assetId);
+            const employee = employees.find(e => e.id === employeeId);
+            if(!asset || !employee) return;
+            
+            const newId = 'A' + String(assignments.length + 101).padStart(3,'0');
+            const newAssignment = {
+                id: newId,
+                assetId: asset.id,
+                assetName: asset.name,
+                employeeId: employee.id,
+                employeeName: employee.name,
+                department: employee.department,
+                assignedDate: document.getElementById('assignmentDate').value,
+                expectedReturn: document.getElementById('expectedReturnDate').value,
+                status: 'active',
+                conditionAssigned: document.getElementById('conditionAtAssignment').value,
+                notes: document.getElementById('assignmentNotes').value
+            };
+            assignments.push(newAssignment);
+            asset.status = 'assigned';
+            if(document.getElementById('sendNotification').checked) showToast(`Notification sent to ${employee.email}`, 'success');
+            closeModal('assignmentModal');
+            renderAssignments();
+            showToast(`Assignment ${newId} created successfully`, 'success');
+        }
+
+        function quickAssign(event) {
+            event.preventDefault();
+            const assetId = parseInt(document.getElementById('quickAssetSelect').value);
+            const employeeId = parseInt(document.getElementById('quickEmployeeSelect').value);
+            if(!assetId || !employeeId) { showToast('Please select asset and employee', 'error'); return; }
+            const asset = assets.find(a => a.id === assetId);
+            const employee = employees.find(e => e.id === employeeId);
+            if(!asset || !employee) return;
+            const newId = 'A' + String(assignments.length + 101).padStart(3,'0');
+            assignments.push({
+                id: newId, assetId, assetName: asset.name, employeeId, employeeName: employee.name,
+                department: employee.department, assignedDate: new Date().toISOString().split('T')[0],
+                expectedReturn: document.getElementById('quickReturnDate').value || '',
+                status: 'active', conditionAssigned: 'good', notes: 'Quick assignment'
+            });
+            asset.status = 'assigned';
+            renderAssignments();
+            showToast(`Quick assignment created: ${newId}`, 'success');
+        }
+
+        function showReturnModal(assignmentId) {
+            const assignment = assignments.find(a => a.id === assignmentId);
+            if(assignment) {
+                document.getElementById('returnAssignmentId').value = assignmentId;
+                document.getElementById('returnDate').valueAsDate = new Date();
+                document.getElementById('returnModal').style.display = 'flex';
+            }
+        }
+
+        function processReturn() {
+            const id = document.getElementById('returnAssignmentId').value;
+            const assignment = assignments.find(a => a.id === id);
+            if(assignment) {
+                assignment.status = 'returned';
+                const asset = assets.find(a => a.id === assignment.assetId);
+                if(asset) asset.status = 'available';
+                showToast(`Asset ${assignment.assetName} returned successfully`, 'success');
+                closeModal('returnModal');
+                renderAssignments();
+            }
+        }
+
+        function showExtendModal(assignmentId) {
+            const assignment = assignments.find(a => a.id === assignmentId);
+            if(assignment) {
+                document.getElementById('extendAssignmentId').value = assignmentId;
+                document.getElementById('currentReturnDate').value = assignment.expectedReturn || 'No date set';
+                document.getElementById('extendModal').style.display = 'flex';
+            }
+        }
+
+        function extendAssignment() {
+            const id = document.getElementById('extendAssignmentId').value;
+            const assignment = assignments.find(a => a.id === id);
+            if(assignment) {
+                const newDate = document.getElementById('newReturnDate').value;
+                if(newDate) {
+                    assignment.expectedReturn = newDate;
+                    showToast(`Assignment extended to ${newDate}`, 'success');
+                    closeModal('extendModal');
+                    renderAssignments();
+                } else showToast('Please select a new return date', 'error');
+            }
+        }
+
+        function showHistory(assetId) {
+            const hist = assignments.filter(a => a.assetId == assetId);
+            const asset = assets.find(a => a.id == assetId);
+            document.getElementById('historyAssetInfo').innerText = asset ? `${asset.name} (${asset.serial})` : 'Asset History';
+            const timeline = document.getElementById('timelineContainer');
+            timeline.innerHTML = hist.length ? hist.map(a => `
+                <div class="timeline-item">
+                    <div class="timeline-date">${a.assignedDate} → ${a.expectedReturn || 'Present'}</div>
+                    <div class="timeline-title">Assigned to ${a.employeeName}</div>
+                    <div class="timeline-desc">Status: ${a.status} | Condition: ${a.conditionAssigned || 'N/A'}</div>
+                </div>
+            `).join('') : '<div class="timeline-item">No history found</div>';
+            document.getElementById('historyModal').style.display = 'flex';
+        }
+
+        function showAssignmentTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach((btn,i) => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderAssignments();
+        }
+
+        function showAssignmentFilterModal() { document.getElementById('assignmentFilterModal').style.display = 'flex'; }
+        function applyAssignmentFilters() {
+            currentFilters = {
+                status: document.getElementById('filterAssignmentStatus').value,
+                department: document.getElementById('filterAssignmentDept').value,
+                fromDate: document.getElementById('filterAssignFrom').value,
+                toDate: document.getElementById('filterAssignTo').value,
+                type: document.getElementById('filterAssignmentType').value
+            };
+            closeModal('assignmentFilterModal');
+            renderAssignments();
+            showToast('Filters applied', 'info');
+        }
+        function clearAssignmentFilters() {
+            currentFilters = { status: '', department: '', fromDate: '', toDate: '', type: '' };
+            document.getElementById('filterAssignmentStatus').value = '';
+            document.getElementById('filterAssignmentDept').value = '';
+            document.getElementById('filterAssignFrom').value = '';
+            document.getElementById('filterAssignTo').value = '';
+            document.getElementById('filterAssignmentType').value = '';
+            renderAssignments();
+            showToast('Filters cleared', 'info');
+        }
+        function exportAssignments() {
+            let data = assignments.map(a => `${a.id},${a.assetName},${a.employeeName},${a.department},${a.assignedDate},${a.expectedReturn},${a.status}`);
+            const blob = new Blob(["ID,Asset,Employee,Department,Assigned,Expected Return,Status\n" + data.join("\n")], {type: 'text/csv'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'assignments.csv'; a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exported successfully', 'success');
+        }
+
+        // Event Listeners
+        document.getElementById('assignmentSearch').addEventListener('input', (e) => { searchTerm = e.target.value; renderAssignments(); });
+        document.getElementById('quickAssignmentForm').addEventListener('submit', quickAssign);
+        
+        // Initial load
+        initMockData();
+        populateSelects();
+        renderAssignments();
+        
+        // Additional missing functions
+        window.toggleSidebar = toggleSidebar;
+        window.toggleTheme = toggleTheme;
+        window.showNotifications = showNotifications;
+        window.logout = logout;
+        window.showNewAssignmentModal = showNewAssignmentModal;
+        window.createAssignment = createAssignment;
+        window.showReturnModal = showReturnModal;
+        window.processReturn = processReturn;
+        window.showExtendModal = showExtendModal;
+        window.extendAssignment = extendAssignment;
+        window.showHistory = showHistory;
+        window.showAssignmentTab = showAssignmentTab;
+        window.showAssignmentFilterModal = showAssignmentFilterModal;
+        window.applyAssignmentFilters = applyAssignmentFilters;
+        window.clearAssignmentFilters = clearAssignmentFilters;
+        window.exportAssignments = exportAssignments;
+        window.closeModal = closeModal;
+    </script>
+</body>
+</html>

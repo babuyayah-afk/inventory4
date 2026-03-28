@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maintenance - ABC Technologies ICT Inventory</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* Additional styles for maintenance page */
+        .status-badge.status-scheduled { background: #dbeafe; color: #1e40af; }
+        .status-badge.status-in-progress { background: #fed7aa; color: #92400e; }
+        .status-badge.status-completed { background: #d1fae5; color: #065f46; }
+        .status-badge.status-overdue { background: #fee2e2; color: #991b1b; }
+        
+        .priority-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .priority-critical { background: #fee2e2; color: #991b1b; }
+        .priority-high { background: #fed7aa; color: #92400e; }
+        .priority-medium { background: #fef3c7; color: #78350f; }
+        .priority-low { background: #d1fae5; color: #065f46; }
+        
+        .form-check {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .form-check input {
+            width: auto;
+            margin: 0;
+        }
+        
+        .vendor-rating {
+            color: #f59e0b;
+            letter-spacing: 2px;
+        }
+        
+        .action-btns {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+        .action-btn.complete-btn { color: #10b981; }
+        .action-btn.complete-btn:hover { background: #d1fae5; }
+        .action-btn.delete-btn { color: #ef4444; }
+        .action-btn.delete-btn:hover { background: #fee2e2; }
+        .action-btn.edit-btn { color: #f59e0b; }
+        .action-btn.edit-btn:hover { background: #fed7aa; }
+        
+        .modal-content {
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        
+        @media (max-width: 768px) {
+            .action-btns {
+                flex-direction: column;
+                align-items: center;
+            }
+            .action-btn {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <img src="https://via.placeholder.com/40x40/2563eb/ffffff?text=ABC" alt="ABC Technologies" class="sidebar-logo">
+                <h3>ICT Inventory</h3>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="inventory.html" class="nav-item">
+                    <i class="fas fa-boxes"></i>
+                    <span>Inventory</span>
+                </a>
+                <a href="employees.html" class="nav-item">
+                    <i class="fas fa-users"></i>
+                    <span>Employees</span>
+                </a>
+                <a href="assignments.html" class="nav-item">
+                    <i class="fas fa-laptop"></i>
+                    <span>Assignments</span>
+                </a>
+                <a href="reports.html" class="nav-item">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </a>
+                <a href="maintenance.html" class="nav-item active">
+                    <i class="fas fa-tools"></i>
+                    <span>Maintenance</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <img src="https://via.placeholder.com/40x40" alt="User" class="user-avatar">
+                    <div>
+                        <p class="user-name" id="userName">John Doe</p>
+                        <p class="user-role">ICT Administrator</p>
+                    </div>
+                </div>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div class="menu-toggle" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </div>
+                
+                <div class="search-bar">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search maintenance records..." id="maintenanceSearch">
+                </div>
+                
+                <div class="top-bar-actions">
+                    <button class="notification-btn" onclick="showNotifications()">
+                        <i class="fas fa-bell"></i>
+                        <span class="badge" id="notificationBadge">0</span>
+                    </button>
+                    <button class="theme-toggle" onclick="toggleTheme()">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Maintenance Content -->
+            <div class="content-area">
+                <!-- Maintenance Stats -->
+                <div class="dashboard-stats">
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>Scheduled</h3>
+                            <span class="stat-number" id="scheduledMaintenance">0</span>
+                        </div>
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #2563eb, #1d4ed8);">
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>In Progress</h3>
+                            <span class="stat-number" id="inProgressMaintenance">0</span>
+                        </div>
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                            <i class="fas fa-sync fa-spin"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>Completed</h3>
+                            <span class="stat-number" id="completedMaintenance">0</span>
+                        </div>
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #059669);">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-info">
+                            <h3>Overdue</h3>
+                            <span class="stat-number" id="overdueMaintenance">0</span>
+                        </div>
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #ef4444, #dc2626);">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="quick-actions">
+                    <h3>Maintenance Actions</h3>
+                    <div class="action-buttons">
+                        <button class="quick-action-btn" onclick="showScheduleMaintenanceModal()">
+                            <i class="fas fa-calendar-plus"></i>
+                            <span>Schedule</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="showMaintenanceRequestModal()">
+                            <i class="fas fa-tools"></i>
+                            <span>Request</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="showVendorModal()">
+                            <i class="fas fa-building"></i>
+                            <span>Vendors</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="showMaintenanceReport()">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>Reports</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="category-tabs">
+                    <button class="tab-btn active" data-tab="scheduled" onclick="showMaintenanceTab('scheduled')">Scheduled</button>
+                    <button class="tab-btn" data-tab="in-progress" onclick="showMaintenanceTab('in-progress')">In Progress</button>
+                    <button class="tab-btn" data-tab="completed" onclick="showMaintenanceTab('completed')">Completed</button>
+                    <button class="tab-btn" data-tab="overdue" onclick="showMaintenanceTab('overdue')">Overdue</button>
+                    <button class="tab-btn" data-tab="all" onclick="showMaintenanceTab('all')">All Records</button>
+                </div>
+
+                <!-- Maintenance Table -->
+                <div class="inventory-section">
+                    <div class="section-header">
+                        <h2>Maintenance Records</h2>
+                        <div class="header-actions">
+                            <button class="filter-btn" onclick="showMaintenanceFilterModal()">
+                                <i class="fas fa-filter"></i> Filter
+                            </button>
+                            <button class="export-btn" onclick="exportMaintenance()">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                            <button class="add-btn" onclick="showScheduleMaintenanceModal()">
+                                <i class="fas fa-plus"></i> Schedule
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="inventory-table">
+                            <thead>
+                                <tr>
+                                    <th>Maintenance ID</th>
+                                    <th>Asset</th>
+                                    <th>Type</th>
+                                    <th>Scheduled Date</th>
+                                    <th>Completion Date</th>
+                                    <th>Status</th>
+                                    <th>Priority</th>
+                                    <th>Vendor</th>
+                                    <th>Cost</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="maintenanceTableBody">
+                                <!-- Data will be loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div class="pagination" id="maintenancePagination"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Schedule Maintenance Modal -->
+    <div class="modal" id="scheduleMaintenanceModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Schedule Maintenance</h2>
+                <button class="close-modal" onclick="closeModal('scheduleMaintenanceModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="scheduleMaintenanceForm">
+                    <div class="form-group">
+                        <label>Select Asset <span class="required">*</span></label>
+                        <select id="maintenanceAsset" required>
+                            <option value="">Choose asset...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Maintenance Type <span class="required">*</span></label>
+                        <select id="maintenanceType" required>
+                            <option value="">Select type...</option>
+                            <option value="preventive">Preventive Maintenance</option>
+                            <option value="corrective">Corrective Maintenance</option>
+                            <option value="predictive">Predictive Maintenance</option>
+                            <option value="emergency">Emergency Repair</option>
+                            <option value="calibration">Calibration</option>
+                            <option value="upgrade">Hardware Upgrade</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Scheduled Date <span class="required">*</span></label>
+                            <input type="date" id="scheduledDate" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Scheduled Time</label>
+                            <input type="time" id="scheduledTime">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Priority</label>
+                        <select id="maintenancePriority">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Description <span class="required">*</span></label>
+                        <textarea id="maintenanceDescription" rows="3" placeholder="Describe the maintenance work..." required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Assign To</label>
+                        <select id="maintenanceAssignee">
+                            <option value="">Select technician/vendor...</option>
+                            <option value="Internal Team">Internal Team</option>
+                            <option value="Tech Solutions Inc.">Tech Solutions Inc.</option>
+                            <option value="IT Care Services">IT Care Services</option>
+                            <option value="Hardware Pros">Hardware Pros</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Estimated Cost</label>
+                        <input type="number" id="estimatedCost" placeholder="0.00" step="0.01">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <textarea id="maintenanceNotes" rows="2" placeholder="Additional notes..."></textarea>
+                    </div>
+                    
+                    <div class="form-check">
+                        <input type="checkbox" id="sendReminder" checked>
+                        <label for="sendReminder">Send reminder notifications</label>
+                    </div>
+                    
+                    <div class="form-check">
+                        <input type="checkbox" id="repeatMaintenance">
+                        <label for="repeatMaintenance">Repeat maintenance</label>
+                    </div>
+                    
+                    <div id="repeatOptions" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Frequency</label>
+                                <select id="repeatFrequency">
+                                    <option value="weekly">Weekly</option>
+                                    <option value="monthly">Monthly</option>
+                                    <option value="quarterly">Quarterly</option>
+                                    <option value="yearly">Yearly</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>End Date</label>
+                                <input type="date" id="repeatEndDate">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" onclick="closeModal('scheduleMaintenanceModal')">Cancel</button>
+                <button class="save-btn" onclick="scheduleMaintenance()">Schedule</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Maintenance Request Modal -->
+    <div class="modal" id="maintenanceRequestModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Request Maintenance</h2>
+                <button class="close-modal" onclick="closeModal('maintenanceRequestModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="maintenanceRequestForm">
+                    <div class="form-group">
+                        <label>Requested By <span class="required">*</span></label>
+                        <input type="text" id="requestedBy" placeholder="Your name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Department</label>
+                        <select id="requestDepartment">
+                            <option value="">Select department...</option>
+                            <option value="IT">IT</option>
+                            <option value="HR">HR</option>
+                            <option value="Finance">Finance</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Operations">Operations</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Asset <span class="required">*</span></label>
+                        <select id="requestAsset" required>
+                            <option value="">Select asset...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Issue Type <span class="required">*</span></label>
+                        <select id="issueType" required>
+                            <option value="">Select issue type...</option>
+                            <option value="hardware">Hardware Issue</option>
+                            <option value="software">Software Issue</option>
+                            <option value="network">Network Issue</option>
+                            <option value="performance">Performance Issue</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Urgency</label>
+                        <select id="requestUrgency">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Description <span class="required">*</span></label>
+                        <textarea id="issueDescription" rows="4" placeholder="Describe the issue in detail..." required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" onclick="closeModal('maintenanceRequestModal')">Cancel</button>
+                <button class="save-btn" onclick="submitMaintenanceRequest()">Submit Request</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Complete Maintenance Modal -->
+    <div class="modal" id="completeMaintenanceModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Complete Maintenance</h2>
+                <button class="close-modal" onclick="closeModal('completeMaintenanceModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="completeMaintenanceForm">
+                    <input type="hidden" id="completeMaintenanceId">
+                    
+                    <div class="form-group">
+                        <label>Completion Date <span class="required">*</span></label>
+                        <input type="date" id="completionDate" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Work Performed</label>
+                        <textarea id="workPerformed" rows="3" placeholder="Describe the work performed..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Parts Used</label>
+                        <textarea id="partsUsed" rows="2" placeholder="List any parts replaced..."></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Actual Cost</label>
+                            <input type="number" id="actualCost" placeholder="0.00" step="0.01">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Labor Hours</label>
+                            <input type="number" id="laborHours" placeholder="0" step="0.5">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Asset Condition after Maintenance</label>
+                        <select id="postMaintenanceCondition">
+                            <option value="excellent">Excellent</option>
+                            <option value="good">Good</option>
+                            <option value="fair">Fair</option>
+                            <option value="needs-followup">Needs Follow-up</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Next Maintenance Due</label>
+                        <input type="date" id="nextMaintenanceDue">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Technician Notes</label>
+                        <textarea id="technicianNotes" rows="2" placeholder="Additional notes..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" onclick="closeModal('completeMaintenanceModal')">Cancel</button>
+                <button class="save-btn" onclick="completeMaintenance()">Complete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vendor Management Modal -->
+    <div class="modal" id="vendorModal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h2>Vendor Management</h2>
+                <button class="close-modal" onclick="closeModal('vendorModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="section-header">
+                    <h3>Service Vendors</h3>
+                    <button class="add-btn" onclick="showAddVendorModal()">
+                        <i class="fas fa-plus"></i> Add Vendor
+                    </button>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th>Vendor Name</th>
+                                <th>Contact Person</th>
+                                <th>Service Type</th>
+                                <th>Phone</th>
+                                <th>Email</th>
+                                <th>Rating</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vendorTableBody">
+                            <!-- Vendor data will be loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" onclick="closeModal('vendorModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Vendor Modal -->
+    <div class="modal" id="addVendorModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New Vendor</h2>
+                <button class="close-modal" onclick="closeModal('addVendorModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addVendorForm">
+                    <div class="form-group">
+                        <label>Vendor Name <span class="required">*</span></label>
+                        <input type="text" id="vendorName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Person</label>
+                        <input type="text" id="vendorContact">
+                    </div>
+                    <div class="form-group">
+                        <label>Service Type</label>
+                        <input type="text" id="vendorServiceType">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="vendorPhone">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="vendorEmail">
+                    </div>
+                    <div class="form-group">
+                        <label>Rating (1-5)</label>
+                        <select id="vendorRating">
+                            <option value="1">⭐</option>
+                            <option value="2">⭐⭐</option>
+                            <option value="3">⭐⭐⭐</option>
+                            <option value="4">⭐⭐⭐⭐</option>
+                            <option value="5" selected>⭐⭐⭐⭐⭐</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" onclick="closeModal('addVendorModal')">Cancel</button>
+                <button class="save-btn" onclick="addVendor()">Add Vendor</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Modal -->
+    <div class="modal" id="maintenanceFilterModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Filter Maintenance</h2>
+                <button class="close-modal" onclick="closeModal('maintenanceFilterModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="filterMaintenanceStatus">
+                        <option value="">All Status</option>
+                        <option value="scheduled">Scheduled</option>
+                        <option value="in-progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="overdue">Overdue</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="filterMaintenanceType">
+                        <option value="">All Types</option>
+                        <option value="preventive">Preventive</option>
+                        <option value="corrective">Corrective</option>
+                        <option value="emergency">Emergency</option>
+                        <option value="calibration">Calibration</option>
+                        <option value="upgrade">Upgrade</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="filterMaintenancePriority">
+                        <option value="">All Priorities</option>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Vendor</label>
+                    <select id="filterMaintenanceVendor">
+                        <option value="">All Vendors</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Date Range</label>
+                    <div class="date-range">
+                        <input type="date" id="filterMaintenanceFrom" placeholder="From">
+                        <input type="date" id="filterMaintenanceTo" placeholder="To">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" onclick="clearMaintenanceFilters()">Clear Filters</button>
+                <button class="cancel-btn" onclick="closeModal('maintenanceFilterModal')">Cancel</button>
+                <button class="save-btn" onclick="applyMaintenanceFilters()">Apply Filters</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Loading Spinner -->
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+        <div class="spinner"></div>
+    </div>
+
+    <script>
+        // ============================================================
+        // MAINTENANCE MANAGEMENT SYSTEM - COMPLETE FUNCTIONALITY
+        // ============================================================
+
+        // Data stores
+        let maintenanceRecords = [];
+        let vendors = [];
+        let assets = [];
+        let currentTab = 'scheduled';
+        let currentPage = 1;
+        let itemsPerPage = 10;
+        let currentFilters = {
+            status: '',
+            type: '',
+            priority: '',
+            vendor: '',
+            fromDate: '',
+            toDate: ''
+        };
+        let searchTerm = '';
+        let currentMaintenanceId = null;
+
+        // Mock data initialization
+        function initMockData() {
+            // Assets from inventory (mock)
+            assets = [
+                { id: '1', assetTag: 'ABC-LT-001', name: 'Dell Latitude 5420', category: 'laptop', status: 'assigned' },
+                { id: '2', assetTag: 'ABC-LT-002', name: 'HP EliteBook 840', category: 'laptop', status: 'available' },
+                { id: '3', assetTag: 'ABC-DT-001', name: 'Dell OptiPlex 7080', category: 'desktop', status: 'available' },
+                { id: '4', assetTag: 'ABC-SRV-001', name: 'Dell PowerEdge R740', category: 'server', status: 'maintenance' },
+                { id: '5', assetTag: 'ABC-PRN-001', name: 'HP LaserJet Pro', category: 'printer', status: 'assigned' }
+            ];
+
+            // Vendors
+            vendors = [
+                { id: '1', name: 'Tech Solutions Inc.', contact: 'John Smith', serviceType: 'Hardware Repair', phone: '+123456789', email: 'contact@techsolutions.com', rating: 5 },
+                { id: '2', name: 'IT Care Services', contact: 'Sarah Johnson', serviceType: 'Network Maintenance', phone: '+123456788', email: 'sarah@itcare.com', rating: 4 },
+                { id: '3', name: 'Hardware Pros', contact: 'Mike Wilson', serviceType: 'General Repairs', phone: '+123456787', email: 'mike@hardwarepros.com', rating: 4 },
+                { id: '4', name: 'Internal Team', contact: 'IT Department', serviceType: 'Internal Support', phone: 'ext. 1234', email: 'it@abctech.com', rating: 5 }
+            ];
+
+            // Maintenance records
+            const today = new Date();
+            const lastWeek = new Date(today);
+            lastWeek.setDate(today.getDate() - 7);
+            const nextWeek = new Date(today);
+            nextWeek.setDate(today.getDate() + 7);
+            const lastMonth = new Date(today);
+            lastMonth.setDate(today.getDate() - 30);
+            
+            maintenanceRecords = [
+                {
+                    id: 'MNT001',
+                    assetId: '4',
+                    assetName: 'Dell PowerEdge R740',
+                    assetTag: 'ABC-SRV-001',
+                    type: 'corrective',
+                    scheduledDate: '2024-10-15',
+                    completionDate: null,
+                    status: 'overdue',
+                    priority: 'critical',
+                    vendor: 'Tech Solutions Inc.',
+                    estimatedCost: 500,
+                    actualCost: null,
+                    description: 'Server overheating, need immediate attention',
+                    notes: ''
+                },
+                {
+                    id: 'MNT002',
+                    assetId: '1',
+                    assetName: 'Dell Latitude 5420',
+                    assetTag: 'ABC-LT-001',
+                    type: 'preventive',
+                    scheduledDate: nextWeek.toISOString().split('T')[0],
+                    completionDate: null,
+                    status: 'scheduled',
+                    priority: 'medium',
+                    vendor: 'Internal Team',
+                    estimatedCost: 0,
+                    actualCost: null,
+                    description: 'Routine cleaning and performance check',
+                    notes: ''
+                },
+                {
+                    id: 'MNT003',
+                    assetId: '5',
+                    assetName: 'HP LaserJet Pro',
+                    assetTag: 'ABC-PRN-001',
+                    type: 'corrective',
+                    scheduledDate: lastWeek.toISOString().split('T')[0],
+                    completionDate: lastWeek.toISOString().split('T')[0],
+                    status: 'completed',
+                    priority: 'high',
+                    vendor: 'Hardware Pros',
+                    estimatedCost: 150,
+                    actualCost: 145,
+                    description: 'Paper jam and roller replacement',
+                    notes: 'Roller replaced, printer working normally',
+                    workPerformed: 'Replaced pickup roller, cleaned internal components',
+                    partsUsed: 'Pickup roller assembly',
+                    laborHours: 1.5
+                },
+                {
+                    id: 'MNT004',
+                    assetId: '2',
+                    assetName: 'HP EliteBook 840',
+                    assetTag: 'ABC-LT-002',
+                    type: 'upgrade',
+                    scheduledDate: today.toISOString().split('T')[0],
+                    completionDate: null,
+                    status: 'in-progress',
+                    priority: 'high',
+                    vendor: 'IT Care Services',
+                    estimatedCost: 300,
+                    actualCost: null,
+                    description: 'RAM upgrade from 8GB to 16GB',
+                    notes: 'Parts ordered'
+                }
+            ];
+
+            updateStats();
+            renderVendorsTable();
+            renderMaintenanceTable();
+            populateAssetSelectors();
+        }
+
+        // Helper functions
+        function showLoading() { document.getElementById('loadingOverlay').style.display = 'flex'; }
+        function hideLoading() { document.getElementById('loadingOverlay').style.display = 'none'; }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', warning: 'fa-exclamation-triangle', info: 'fa-info-circle' };
+            toast.innerHTML = `
+                <i class="fas ${icons[type] || icons.info}"></i>
+                <span class="toast-message">${message}</span>
+                <button class="toast-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function showModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-theme');
+            showToast('Theme toggled', 'info');
+        }
+
+        function showNotifications() {
+            const overdue = maintenanceRecords.filter(r => r.status === 'overdue').length;
+            const scheduled = maintenanceRecords.filter(r => r.status === 'scheduled').length;
+            showToast(`You have ${overdue} overdue and ${scheduled} scheduled maintenance tasks`, 'info');
+        }
+
+        function logout() {
+            showToast('Logged out successfully', 'success');
+            setTimeout(() => window.location.href = 'index.html', 1000);
+        }
+
+        // Update stats
+        function updateStats() {
+            const scheduled = maintenanceRecords.filter(r => r.status === 'scheduled').length;
+            const inProgress = maintenanceRecords.filter(r => r.status === 'in-progress').length;
+            const completed = maintenanceRecords.filter(r => r.status === 'completed').length;
+            const overdue = maintenanceRecords.filter(r => r.status === 'overdue').length;
+            
+            document.getElementById('scheduledMaintenance').textContent = scheduled;
+            document.getElementById('inProgressMaintenance').textContent = inProgress;
+            document.getElementById('completedMaintenance').textContent = completed;
+            document.getElementById('overdueMaintenance').textContent = overdue;
+            
+            const badge = document.getElementById('notificationBadge');
+            if (badge) {
+                const totalAlerts = overdue;
+                badge.textContent = totalAlerts;
+                badge.style.display = totalAlerts > 0 ? 'inline-block' : 'none';
+            }
+        }
+
+        // Populate asset dropdowns
+        function populateAssetSelectors() {
+            const assetSelects = ['maintenanceAsset', 'requestAsset'];
+            assetSelects.forEach(id => {
+                const select = document.getElementById(id);
+                if (select) {
+                    select.innerHTML = '<option value="">Choose asset...</option>';
+                    assets.forEach(asset => {
+                        select.innerHTML += `<option value="${asset.id}" data-tag="${asset.assetTag}">${asset.assetTag} - ${asset.name}</option>`;
+                    });
+                }
+            });
+        }
+
+        // Render maintenance table
+        function renderMaintenanceTable() {
+            const tbody = document.getElementById('maintenanceTableBody');
+            if (!tbody) return;
+
+            let filtered = [...maintenanceRecords];
+
+            // Apply tab filter
+            if (currentTab !== 'all') {
+                filtered = filtered.filter(r => r.status === currentTab);
+            }
+
+            // Apply search
+            if (searchTerm) {
+                const term = searchTerm.toLowerCase();
+                filtered = filtered.filter(r => 
+                    r.assetName.toLowerCase().includes(term) ||
+                    r.assetTag.toLowerCase().includes(term) ||
+                    r.id.toLowerCase().includes(term) ||
+                    (r.vendor && r.vendor.toLowerCase().includes(term))
+                );
+            }
+
+            // Apply filters
+            if (currentFilters.status) {
+                filtered = filtered.filter(r => r.status === currentFilters.status);
+            }
+            if (currentFilters.type) {
+                filtered = filtered.filter(r => r.type === currentFilters.type);
+            }
+            if (currentFilters.priority) {
+                filtered = filtered.filter(r => r.priority === currentFilters.priority);
+            }
+            if (currentFilters.vendor) {
+                filtered = filtered.filter(r => r.vendor === currentFilters.vendor);
+            }
+            if (currentFilters.fromDate) {
+                filtered = filtered.filter(r => r.scheduledDate >= currentFilters.fromDate);
+            }
+            if (currentFilters.toDate) {
+                filtered = filtered.filter(r => r.scheduledDate <= currentFilters.toDate);
+            }
+
+            // Pagination
+            const totalPages = Math.ceil(filtered.length / itemsPerPage);
+            const start = (currentPage - 1) * itemsPerPage;
+            const paged = filtered.slice(start, start + itemsPerPage);
+
+            if (paged.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="no-data"><i class="fas fa-tools"></i><p>No maintenance records found</p></td></tr>`;
+                document.getElementById('maintenancePagination').innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = paged.map(record => {
+                const statusClass = `status-${record.status === 'in-progress' ? 'maintenance' : record.status}`;
+                const priorityClass = `priority-${record.priority}`;
+                const priorityText = record.priority.charAt(0).toUpperCase() + record.priority.slice(1);
+                const cost = record.actualCost || record.estimatedCost || 0;
+                
+                return `
+                    <tr>
+                        <td><strong>${record.id}</strong></td>
+                        <td>${record.assetName}<br><small style="color:#6b7280">${record.assetTag}</small></td>
+                        <td><span class="status-badge">${record.type.charAt(0).toUpperCase() + record.type.slice(1)}</span></td>
+                        <td>${record.scheduledDate}</td>
+                        <td>${record.completionDate || '—'}</td>
+                        <td><span class="status-badge ${statusClass}">${record.status === 'in-progress' ? 'In Progress' : record.status.charAt(0).toUpperCase() + record.status.slice(1)}</span></td>
+                        <td><span class="priority-badge ${priorityClass}">${priorityText}</span></td>
+                        <td>${record.vendor || '—'}</td>
+                        <td>${cost ? '$' + cost.toLocaleString() : '—'}</td>
+                        <td class="action-btns">
+                            ${record.status !== 'completed' ? `<button class="action-btn complete-btn" onclick="showCompleteMaintenanceModal('${record.id}')" title="Complete"><i class="fas fa-check-circle"></i></button>` : ''}
+                            ${record.status !== 'completed' ? `<button class="action-btn edit-btn" onclick="editMaintenance('${record.id}')" title="Edit"><i class="fas fa-edit"></i></button>` : ''}
+                            <button class="action-btn delete-btn" onclick="deleteMaintenance('${record.id}')" title="Delete"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Pagination controls
+            if (totalPages > 1) {
+                let paginationHtml = `<button class="page-btn" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}><i class="fas fa-chevron-left"></i></button>`;
+                for (let i = 1; i <= totalPages; i++) {
+                    if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                        paginationHtml += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+                    } else if (i === currentPage - 3 || i === currentPage + 3) {
+                        paginationHtml += `<span class="page-dots">…</span>`;
+                    }
+                }
+                paginationHtml += `<button class="page-btn" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}><i class="fas fa-chevron-right"></i></button>`;
+                document.getElementById('maintenancePagination').innerHTML = paginationHtml;
+            } else {
+                document.getElementById('maintenancePagination').innerHTML = '';
+            }
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            renderMaintenanceTable();
+        }
+
+        // Tab switching
+        function showMaintenanceTab(tab) {
+            currentTab = tab;
+            currentPage = 1;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.getAttribute('data-tab') === tab || (tab === 'scheduled' && btn.textContent === 'Scheduled')) {
+                    btn.classList.add('active');
+                }
+            });
+            renderMaintenanceTable();
+        }
+
+        // Schedule maintenance
+        function showScheduleMaintenanceModal() {
+            document.getElementById('scheduleMaintenanceForm').reset();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('scheduledDate').value = today;
+            showModal('scheduleMaintenanceModal');
+        }
+
+        function scheduleMaintenance() {
+            const assetId = document.getElementById('maintenanceAsset').value;
+            const type = document.getElementById('maintenanceType').value;
+            const scheduledDate = document.getElementById('scheduledDate').value;
+            const priority = document.getElementById('maintenancePriority').value;
+            const description = document.getElementById('maintenanceDescription').value;
+            const vendor = document.getElementById('maintenanceAssignee').value;
+            const estimatedCost = parseFloat(document.getElementById('estimatedCost').value) || 0;
+            const notes = document.getElementById('maintenanceNotes').value;
+
+            if (!assetId || !type || !scheduledDate || !description) {
+                showToast('Please fill all required fields', 'error');
+                return;
+            }
+
+            const asset = assets.find(a => a.id === assetId);
+            if (!asset) return;
+
+            const newId = 'MNT' + String(maintenanceRecords.length + 101).padStart(3, '0');
+            
+            const newRecord = {
+                id: newId,
+                assetId: asset.id,
+                assetName: asset.name,
+                assetTag: asset.assetTag,
+                type: type,
+                scheduledDate: scheduledDate,
+                completionDate: null,
+                status: 'scheduled',
+                priority: priority,
+                vendor: vendor || null,
+                estimatedCost: estimatedCost,
+                actualCost: null,
+                description: description,
+                notes: notes
+            };
+
+            maintenanceRecords.push(newRecord);
+            updateStats();
+            renderMaintenanceTable();
+            closeModal('scheduleMaintenanceModal');
+            showToast(`Maintenance scheduled: ${newId}`, 'success');
+        }
+
+        // Maintenance request
+        function showMaintenanceRequestModal() {
+            document.getElementById('maintenanceRequestForm').reset();
+            showModal('maintenanceRequestModal');
+        }
+
+        function submitMaintenanceRequest() {
+            const requestedBy = document.getElementById('requestedBy').value;
+            const assetId = document.getElementById('requestAsset').value;
+            const issueType = document.getElementById('issueType').value;
+            const urgency = document.getElementById('requestUrgency').value;
+            const description = document.getElementById('issueDescription').value;
+
+            if (!requestedBy || !assetId || !issueType || !description) {
+                showToast('Please fill all required fields', 'error');
+                return;
+            }
+
+            const asset = assets.find(a => a.id === assetId);
+            if (!asset) return;
+
+            const newId = 'MNT' + String(maintenanceRecords.length + 101).padStart(3, '0');
+            
+            const newRecord = {
+                id: newId,
+                assetId: asset.id,
+                assetName: asset.name,
+                assetTag: asset.assetTag,
+                type: issueType === 'other' ? 'corrective' : issueType,
+                scheduledDate: new Date().toISOString().split('T')[0],
+                completionDate: null,
+                status: 'scheduled',
+                priority: urgency,
+                vendor: null,
+                estimatedCost: 0,
+                actualCost: null,
+                description: description,
+                notes: `Requested by: ${requestedBy}`
+            };
+
+            maintenanceRecords.push(newRecord);
+            updateStats();
+            renderMaintenanceTable();
+            closeModal('maintenanceRequestModal');
+            showToast(`Maintenance request submitted: ${newId}`, 'success');
+        }
+
+        // Complete maintenance
+        function showCompleteMaintenanceModal(id) {
+            const record = maintenanceRecords.find(r => r.id === id);
+            if (record) {
+                currentMaintenanceId = id;
+                document.getElementById('completeMaintenanceId').value = id;
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('completionDate').value = today;
+                document.getElementById('workPerformed').value = '';
+                document.getElementById('partsUsed').value = '';
+                document.getElementById('actualCost').value = record.estimatedCost || '';
+                document.getElementById('laborHours').value = '';
+                document.getElementById('postMaintenanceCondition').value = 'good';
+                document.getElementById('technicianNotes').value = '';
+                showModal('completeMaintenanceModal');
+            }
+        }
+
+        function completeMaintenance() {
+            const id = document.getElementById('completeMaintenanceId').value;
+            const record = maintenanceRecords.find(r => r.id === id);
+            
+            if (record) {
+                record.status = 'completed';
+                record.completionDate = document.getElementById('completionDate').value;
+                record.actualCost = parseFloat(document.getElementById('actualCost').value) || record.estimatedCost;
+                record.workPerformed = document.getElementById('workPerformed').value;
+                record.partsUsed = document.getElementById('partsUsed').value;
+                record.laborHours = parseFloat(document.getElementById('laborHours').value) || 0;
+                record.conditionAfter = document.getElementById('postMaintenanceCondition').value;
+                record.technicianNotes = document.getElementById('technicianNotes').value;
+                
+                updateStats();
+                renderMaintenanceTable();
+                closeModal('completeMaintenanceModal');
+                showToast(`Maintenance ${id} marked as completed`, 'success');
+            }
+        }
+
+        // Edit maintenance
+        function editMaintenance(id) {
+            const record = maintenanceRecords.find(r => r.id === id);
+            if (record) {
+                showToast(`Edit functionality will be implemented in next update`, 'info');
+            }
+        }
+
+        // Delete maintenance
+        function deleteMaintenance(id) {
+            if (confirm('Are you sure you want to delete this maintenance record?')) {
+                maintenanceRecords = maintenanceRecords.filter(r => r.id !== id);
+                updateStats();
+                renderMaintenanceTable();
+                showToast('Maintenance record deleted', 'success');
+            }
+        }
+
+        // Vendor management
+        function showVendorModal() {
+            renderVendorsTable();
+            showModal('vendorModal');
+        }
+
+        function renderVendorsTable() {
+            const tbody = document.getElementById('vendorTableBody');
+            if (!tbody) return;
+
+            if (vendors.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="no-data">No vendors found</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = vendors.map(vendor => {
+                const stars = '⭐'.repeat(vendor.rating) + '☆'.repeat(5 - vendor.rating);
+                return `
+                    <tr>
+                        <td><strong>${vendor.name}</strong></td>
+                        <td>${vendor.contact || '—'}</td>
+                        <td>${vendor.serviceType || '—'}</td>
+                        <td>${vendor.phone || '—'}</td>
+                        <td>${vendor.email || '—'}</td>
+                        <td class="vendor-rating">${stars}</td>
+                        <td>
+                            <button class="action-btn edit-btn" onclick="editVendor('${vendor.id}')" title="Edit"><i class="fas fa-edit"></i></button>
+                            <button class="action-btn delete-btn" onclick="deleteVendor('${vendor.id}')" title="Delete"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Populate vendor filter dropdown
+            const vendorFilter = document.getElementById('filterMaintenanceVendor');
+            if (vendorFilter) {
+                vendorFilter.innerHTML = '<option value="">All Vendors</option>' + 
+                    vendors.map(v => `<option value="${v.name}">${v.name}</option>`).join('');
+            }
+        }
+
+        function showAddVendorModal() {
+            document.getElementById('addVendorForm').reset();
+            showModal('addVendorModal');
+        }
+
+        function addVendor() {
+            const name = document.getElementById('vendorName').value;
+            if (!name) {
+                showToast('Please enter vendor name', 'error');
+                return;
+            }
+
+            const newVendor = {
+                id: String(vendors.length + 1),
+                name: name,
+                contact: document.getElementById('vendorContact').value,
+                serviceType: document.getElementById('vendorServiceType').value,
+                phone: document.getElementById('vendorPhone').value,
+                email: document.getElementById('vendorEmail').value,
+                rating: parseInt(document.getElementById('vendorRating').value)
+            };
+
+            vendors.push(newVendor);
+            renderVendorsTable();
+            closeModal('addVendorModal');
+            showToast(`Vendor ${name} added successfully`, 'success');
+        }
+
+        function editVendor(id) {
+            showToast('Edit vendor functionality coming soon', 'info');
+        }
+
+        function deleteVendor(id) {
+            if (confirm('Are you sure you want to delete this vendor?')) {
+                vendors = vendors.filter(v => v.id !== id);
+                renderVendorsTable();
+                showToast('Vendor deleted', 'success');
+            }
+        }
+
+        // Filters
+        function showMaintenanceFilterModal() {
+            showModal('maintenanceFilterModal');
+        }
+
+        function applyMaintenanceFilters() {
+            currentFilters = {
+                status: document.getElementById('filterMaintenanceStatus').value,
+                type: document.getElementById('filterMaintenanceType').value,
+                priority: document.getElementById('filterMaintenancePriority').value,
+                vendor: document.getElementById('filterMaintenanceVendor').value,
+                fromDate: document.getElementById('filterMaintenanceFrom').value,
+                toDate: document.getElementById('filterMaintenanceTo').value
+            };
+            currentPage = 1;
+            closeModal('maintenanceFilterModal');
+            renderMaintenanceTable();
+            showToast('Filters applied', 'info');
+        }
+
+        function clearMaintenanceFilters() {
+            document.getElementById('filterMaintenanceStatus').value = '';
+            document.getElementById('filterMaintenanceType').value = '';
+            document.getElementById('filterMaintenancePriority').value = '';
+            document.getElementById('filterMaintenanceVendor').value = '';
+            document.getElementById('filterMaintenanceFrom').value = '';
+            document.getElementById('filterMaintenanceTo').value = '';
+            currentFilters = { status: '', type: '', priority: '', vendor: '', fromDate: '', toDate: '' };
+            currentPage = 1;
+            renderMaintenanceTable();
+            showToast('Filters cleared', 'info');
+        }
+
+        // Export
+        function exportMaintenance() {
+            const data = maintenanceRecords.map(r => ({
+                'Maintenance ID': r.id,
+                'Asset': r.assetName,
+                'Asset Tag': r.assetTag,
+                'Type': r.type,
+                'Scheduled Date': r.scheduledDate,
+                'Completion Date': r.completionDate || '',
+                'Status': r.status,
+                'Priority': r.priority,
+                'Vendor': r.vendor || '',
+                'Estimated Cost': r.estimatedCost || 0,
+                'Actual Cost': r.actualCost || 0,
+                'Description': r.description
+            }));
+            
+            const headers = Object.keys(data[0] || {});
+            const csvRows = [headers.join(',')];
+            for (const row of data) {
+                const values = headers.map(header => JSON.stringify(row[header] || ''));
+                csvRows.push(values.join(','));
+            }
+            
+            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `maintenance_export_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Maintenance records exported', 'success');
+        }
+
+        function showMaintenanceReport() {
+            window.location.href = 'reports.html';
+        }
+
+        // Search functionality
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.getElementById('maintenanceSearch');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    searchTerm = e.target.value;
+                    currentPage = 1;
+                    renderMaintenanceTable();
+                });
+            }
+        });
+
+        // Repeat maintenance checkbox toggle
+        document.getElementById('repeatMaintenance')?.addEventListener('change', function() {
+            document.getElementById('repeatOptions').style.display = this.checked ? 'block' : 'none';
+        });
+
+        // Initialize
+        initMockData();
+
+        // Make functions globally available
+        window.toggleSidebar = toggleSidebar;
+        window.toggleTheme = toggleTheme;
+        window.showNotifications = showNotifications;
+        window.logout = logout;
+        window.closeModal = closeModal;
+        window.showScheduleMaintenanceModal = showScheduleMaintenanceModal;
+        window.showMaintenanceRequestModal = showMaintenanceRequestModal;
+        window.showVendorModal = showVendorModal;
+        window.showMaintenanceReport = showMaintenanceReport;
+        window.scheduleMaintenance = scheduleMaintenance;
+        window.submitMaintenanceRequest = submitMaintenanceRequest;
+        window.completeMaintenance = completeMaintenance;
+        window.showCompleteMaintenanceModal = showCompleteMaintenanceModal;
+        window.editMaintenance = editMaintenance;
+        window.deleteMaintenance = deleteMaintenance;
+        window.showMaintenanceTab = showMaintenanceTab;
+        window.showMaintenanceFilterModal = showMaintenanceFilterModal;
+        window.applyMaintenanceFilters = applyMaintenanceFilters;
+        window.clearMaintenanceFilters = clearMaintenanceFilters;
+        window.exportMaintenance = exportMaintenance;
+        window.showAddVendorModal = showAddVendorModal;
+        window.addVendor = addVendor;
+        window.editVendor = editVendor;
+        window.deleteVendor = deleteVendor;
+        window.changePage = changePage;
+    </script>
+</body>
+</html>
